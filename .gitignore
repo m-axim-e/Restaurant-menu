@@ -1,0 +1,8 @@
+.gradle/
+build/
+out/
+.idea/
+*.iml
+*.db
+*.db-journal
+.DS_Store
