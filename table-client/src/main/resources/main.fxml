@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<HBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.restaurant.table.MainController">
+
+    <!-- Left rail -->
+    <VBox styleClass="nav" spacing="30" minWidth="240" prefWidth="240" maxWidth="240">
+        <VBox spacing="10">
+            <Label text="L" styleClass="monogram"/>
+            <Label text="L'Atelier USIU" styleClass="brand-name"/>
+            <Label fx:id="tableBadge" styleClass="table-badge"/>
+        </VBox>
+        <Region VBox.vgrow="ALWAYS"/>
+        <VBox spacing="12">
+            <Button text="Call Server" styleClass="outline-btn" onAction="#onCallServer"/>
+            <Label fx:id="statusPill" text="No active order" styleClass="status-pill" maxWidth="Infinity"/>
+        </VBox>
+    </VBox>
+
+    <!-- Centre -->
+    <VBox HBox.hgrow="ALWAYS" spacing="18">
+        <padding><Insets top="32" right="32" left="32"/></padding>
+        <Label fx:id="categoryTitle" text="Menu" styleClass="page-title"/>
+        <ListView fx:id="menuList" VBox.vgrow="ALWAYS"/>
+    </VBox>
+
+    <!-- Right drawer -->
+    <VBox styleClass="drawer" spacing="18" minWidth="380" prefWidth="380" maxWidth="380">
+        <HBox spacing="10" alignment="CENTER_LEFT">
+            <Label text="Your Table Order" styleClass="drawer-title"/>
+            <Label fx:id="countBadge" text="0" styleClass="badge"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button text="Clear" styleClass="link-btn" onAction="#onClear"/>
+        </HBox>
+        <Label text="Your table is waiting.&#10;Add a dish to begin." styleClass="empty-state" wrapText="true"/>
+        <Region VBox.vgrow="ALWAYS"/>
+        <HBox>
+            <Label text="Total" styleClass="total-big"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="totalLabel" text="0" styleClass="total-big"/>
+        </HBox>
+        <Button fx:id="sendBtn" text="Send Order to Kitchen" styleClass="cta"
+                maxWidth="Infinity" disable="true" onAction="#onSend"/>
+    </VBox>
+</HBox>

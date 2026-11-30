@@ -1,0 +1,30 @@
+.root-bg { -fx-background-color: #121316; }
+.label { -fx-text-fill: #F5F5F0; }
+
+/* Left rail */
+.nav { -fx-background-color: #15171B; -fx-border-color: #2C303A; -fx-border-width: 0 1 0 0; -fx-padding: 28 18; }
+.monogram { -fx-font-family: "Georgia"; -fx-font-size: 34; -fx-text-fill: #D4AF37; -fx-border-color: #D4AF37;
+  -fx-border-radius: 30; -fx-min-width: 60; -fx-min-height: 60; -fx-alignment: center; }
+.brand-name { -fx-font-family: "Georgia"; -fx-font-size: 21; -fx-text-fill: #F5F5F0; }
+.table-badge { -fx-border-color: #D4AF37; -fx-border-radius: 12; -fx-text-fill: #D4AF37; -fx-font-size: 12; -fx-padding: 4 12; }
+.outline-btn { -fx-background-color: transparent; -fx-border-color: #9CA3AF; -fx-border-radius: 28; -fx-background-radius: 28;
+  -fx-text-fill: #F5F5F0; -fx-min-height: 56; -fx-font-size: 16; -fx-max-width: infinity; -fx-cursor: hand; }
+.status-pill { -fx-background-color: #1C1E24; -fx-border-color: #2C303A; -fx-background-radius: 20; -fx-border-radius: 20;
+  -fx-text-fill: #D4AF37; -fx-padding: 10 14; -fx-font-size: 13; }
+
+/* Centre */
+.page-title { -fx-font-family: "Georgia"; -fx-font-size: 40; -fx-text-fill: #F5F5F0; }
+.list-view { -fx-background-color: transparent; }
+.list-cell { -fx-background-color: transparent; -fx-text-fill: #F5F5F0; -fx-font-size: 16; -fx-padding: 10; }
+.list-cell:filled:hover { -fx-background-color: #1C1E24; }
+
+/* Right drawer */
+.drawer { -fx-background-color: #15171B; -fx-border-color: #2C303A; -fx-border-width: 0 0 0 1; -fx-padding: 28 24; }
+.drawer-title { -fx-font-family: "Georgia"; -fx-font-size: 25; -fx-text-fill: #F5F5F0; }
+.badge { -fx-background-color: #D4AF37; -fx-text-fill: #121316; -fx-background-radius: 12; -fx-padding: 2 10; -fx-font-weight: bold; }
+.link-btn { -fx-background-color: transparent; -fx-text-fill: #9CA3AF; -fx-min-height: 48; -fx-font-size: 15; -fx-cursor: hand; }
+.empty-state { -fx-text-fill: #9CA3AF; -fx-font-family: "Georgia"; -fx-font-size: 19; -fx-padding: 60 10; -fx-text-alignment: center; }
+.total-big { -fx-text-fill: #F5F5F0; -fx-font-size: 24; -fx-font-weight: bold; }
+.cta { -fx-background-color: #D4AF37; -fx-background-radius: 14; -fx-text-fill: #121316; -fx-min-height: 60;
+  -fx-font-size: 18; -fx-font-weight: bold; -fx-cursor: hand; }
+.cta:disabled { -fx-opacity: 0.4; }
