@@ -38,3 +38,22 @@
 .nav-pill:selected { -fx-background-color: #D4AF37; -fx-text-fill: #121316; -fx-font-weight: bold; }
 .icon { -fx-fill: transparent; -fx-stroke: #9CA3AF; -fx-stroke-width: 1.5; }
 .nav-pill:selected .icon { -fx-stroke: #121316; }
+
+/* Stage 6: filter chips and dish cards */
+.chip { -fx-background-color: transparent; -fx-border-color: #2C303A; -fx-border-radius: 24; -fx-background-radius: 24;
+  -fx-text-fill: #9CA3AF; -fx-min-height: 48; -fx-padding: 0 22; -fx-font-size: 15; -fx-cursor: hand; }
+.chip:selected { -fx-border-color: #D4AF37; -fx-text-fill: #D4AF37; -fx-background-color: rgba(212,175,55,0.12); }
+.card { -fx-background-color: #1C1E24; -fx-background-radius: 16; -fx-border-color: #2C303A; -fx-border-radius: 16; }
+.card-soldout { -fx-opacity: 0.55; }
+.photo-mark { -fx-font-family: "Georgia"; -fx-font-size: 30; -fx-text-fill: rgba(245,245,240,0.28); }
+.sold-label { -fx-background-color: rgba(18,19,22,0.85); -fx-text-fill: #F5F5F0; -fx-padding: 8 18; -fx-background-radius: 20; -fx-font-size: 15; }
+.dish-name { -fx-font-family: "Georgia"; -fx-font-size: 26; -fx-text-fill: #F5F5F0; }
+.price { -fx-font-size: 19; -fx-font-weight: bold; -fx-text-fill: #D4AF37; }
+.desc { -fx-text-fill: #9CA3AF; -fx-font-size: 15; }
+.btn-secondary { -fx-background-color: transparent; -fx-border-color: #D4AF37; -fx-border-radius: 14; -fx-background-radius: 14;
+  -fx-text-fill: #D4AF37; -fx-min-height: 52; -fx-font-size: 16; -fx-cursor: hand; }
+.btn-secondary:pressed { -fx-background-color: rgba(212,175,55,0.15); }
+.btn-primary { -fx-background-color: #D4AF37; -fx-background-radius: 14; -fx-text-fill: #121316; -fx-min-height: 52;
+  -fx-font-size: 16; -fx-font-weight: bold; -fx-cursor: hand; }
+.btn-primary:pressed { -fx-background-color: #B8952B; }
+.btn-primary:disabled, .btn-secondary:disabled { -fx-opacity: 0.4; }
