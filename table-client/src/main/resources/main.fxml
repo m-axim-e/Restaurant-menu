@@ -14,7 +14,10 @@
             <Label text="L'Atelier USIU" styleClass="brand-name"/>
             <Label fx:id="tableBadge" styleClass="table-badge"/>
         </VBox>
-        <Region VBox.vgrow="ALWAYS"/>
+        <!-- NEW in Stage 5: category buttons are added here by MainController -->
+        <ScrollPane styleClass="scroll" fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS">
+            <VBox fx:id="categoryBox" spacing="10"/>
+        </ScrollPane>
         <VBox spacing="12">
             <Button text="Call Server" styleClass="outline-btn" onAction="#onCallServer"/>
             <Label fx:id="statusPill" text="No active order" styleClass="status-pill" maxWidth="Infinity"/>

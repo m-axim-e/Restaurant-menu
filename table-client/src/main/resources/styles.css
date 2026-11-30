@@ -28,3 +28,13 @@
 .cta { -fx-background-color: #D4AF37; -fx-background-radius: 14; -fx-text-fill: #121316; -fx-min-height: 60;
   -fx-font-size: 18; -fx-font-weight: bold; -fx-cursor: hand; }
 .cta:disabled { -fx-opacity: 0.4; }
+
+/* Stage 5: category buttons */
+.scroll, .scroll > .viewport { -fx-background-color: transparent; -fx-background: transparent; }
+.nav-pill { -fx-background-color: transparent; -fx-background-radius: 32; -fx-text-fill: #F5F5F0; -fx-font-size: 17;
+  -fx-pref-height: 64; -fx-min-height: 64; -fx-max-width: infinity; -fx-alignment: CENTER_LEFT; -fx-padding: 0 20;
+  -fx-graphic-text-gap: 14; -fx-cursor: hand; }
+.nav-pill:hover { -fx-background-color: #1C1E24; }
+.nav-pill:selected { -fx-background-color: #D4AF37; -fx-text-fill: #121316; -fx-font-weight: bold; }
+.icon { -fx-fill: transparent; -fx-stroke: #9CA3AF; -fx-stroke-width: 1.5; }
+.nav-pill:selected .icon { -fx-stroke: #121316; }
