@@ -57,3 +57,15 @@
   -fx-font-size: 16; -fx-font-weight: bold; -fx-cursor: hand; }
 .btn-primary:pressed { -fx-background-color: #B8952B; }
 .btn-primary:disabled, .btn-secondary:disabled { -fx-opacity: 0.4; }
+
+/* Stage 7: order drawer rows */
+.order-row { -fx-background-color: #1C1E24; -fx-background-radius: 14; -fx-border-color: #2C303A; -fx-border-radius: 14; -fx-padding: 14; }
+.row-name { -fx-font-size: 17; -fx-font-weight: bold; -fx-text-fill: #F5F5F0; }
+.row-price { -fx-font-size: 16; -fx-text-fill: #F5F5F0; }
+.row-mod { -fx-font-size: 13; -fx-text-fill: #9CA3AF; }
+.stepper-btn { -fx-background-color: #22252C; -fx-border-color: #2C303A; -fx-border-radius: 22; -fx-background-radius: 22;
+  -fx-min-width: 44; -fx-min-height: 44; -fx-text-fill: #F5F5F0; -fx-font-size: 20; -fx-cursor: hand; }
+.stepper-btn:pressed { -fx-background-color: #D4AF37; -fx-text-fill: #121316; }
+.qty { -fx-font-size: 18; -fx-text-fill: #F5F5F0; -fx-font-weight: bold; }
+.note-field { -fx-background-color: #1C1E24; -fx-border-color: #2C303A; -fx-border-radius: 12; -fx-background-radius: 12;
+  -fx-text-fill: #F5F5F0; -fx-prompt-text-fill: #9CA3AF; -fx-min-height: 56; -fx-padding: 0 16; -fx-font-size: 15; }

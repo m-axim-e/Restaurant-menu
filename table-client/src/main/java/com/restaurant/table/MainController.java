@@ -11,6 +11,7 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.image.Image;
@@ -46,17 +47,21 @@ public class MainController {
     private List<CategoryDTO> categories = List.of();
     private List<MenuItemDTO> dishes = List.of();
     private Long categoryId;
-    private boolean availableOnly;   // NEW: the "Available now" filter
-    private boolean loaded;          // NEW: has the menu arrived yet?
-    private String loadError;        // NEW: message if the server can't be reached
-    private Timeline menuPoll;       // NEW: refreshes the menu every 10 seconds
+    private boolean availableOnly;
+    private boolean loaded;
+    private String loadError;
+    private Timeline menuPoll;
+
+    private final List<CartItem> cart = new ArrayList<>();   // NEW: the customer's basket
 
     @FXML private Label tableBadge;
     @FXML private Label statusPill;
     @FXML private Label categoryTitle;
-    @FXML private HBox chipBox;          // NEW
-    @FXML private GridPane menuGrid;     // NEW (replaces the old ListView)
+    @FXML private HBox chipBox;
+    @FXML private GridPane menuGrid;
     @FXML private VBox categoryBox;
+    @FXML private VBox orderBox;          // NEW
+    @FXML private TextField noteField;    // NEW
     @FXML private Label countBadge;
     @FXML private Label totalLabel;
     @FXML private Button sendBtn;
@@ -66,16 +71,22 @@ public class MainController {
         tableBadge.setText(String.format("TABLE %02d", TABLE_NUMBER));
         buildChips();
         showMenu();
+        refreshCart();                    // NEW: shows the empty state
         loadMenu(true);
 
-        // NEW: poll the server so sold-out changes appear on their own
         menuPoll = new Timeline(new KeyFrame(Duration.seconds(10), e -> loadMenu(false)));
         menuPoll.setCycleCount(Timeline.INDEFINITE);
         menuPoll.play();
     }
 
     @FXML private void onCallServer() { }
-    @FXML private void onClear() { }
+
+    @FXML
+    private void onClear() {              // NEW
+        cart.clear();
+        refreshCart();
+    }
+
     @FXML private void onSend() { }
 
     // ---------- Server data ----------
@@ -101,7 +112,6 @@ public class MainController {
     }
 
     private void applyMenu(List<CategoryDTO> cats, List<MenuItemDTO> items) {
-        // Only redraw when something actually changed, so the screen doesn't flicker.
         boolean changed = !loaded || loadError != null || !cats.equals(categories) || !items.equals(dishes);
         loaded = true;
         loadError = null;
@@ -137,7 +147,6 @@ public class MainController {
         keepOneSelected(group);
     }
 
-    // NEW: "All dishes" / "Available now"
     private void buildChips() {
         ToggleGroup group = new ToggleGroup();
         for (String label : List.of("All dishes", "Available now")) {
@@ -154,7 +163,7 @@ public class MainController {
         keepOneSelected(group);
     }
 
-    // ---------- Dish grid (NEW) ----------
+    // ---------- Dish grid ----------
 
     private void showMenu() {
         categoryTitle.setText(categories.stream()
@@ -184,7 +193,7 @@ public class MainController {
                 .filter(d -> !availableOnly || d.available())
                 .toList();
         for (int i = 0; i < list.size(); i++) {
-            menuGrid.add(card(list.get(i)), i % 2, i / 2);   // column = i % 2, row = i / 2
+            menuGrid.add(card(list.get(i)), i % 2, i / 2);
         }
         if (list.isEmpty()) {
             Label none = new Label("No dishes here right now.");
@@ -226,8 +235,12 @@ public class MainController {
         add.setMaxWidth(Double.MAX_VALUE);
         custom.setDisable(!d.available());
         add.setDisable(!d.available());
-        custom.setOnAction(e -> { /* Stage 8: open the customize screen */ });
-        add.setOnAction(e -> { /* Stage 7: add to the basket */ });
+        custom.setOnAction(e -> openCustomize(d));      // NEW
+        add.setOnAction(e -> {                          // NEW
+            // Steaks and burgers need a cooking level, so they go through Customize.
+            if (d.requiresDoneness()) openCustomize(d);
+            else addToCart(new CartItem(d, null, List.of(), 1));
+        });
 
         VBox body = new VBox(10, head, desc, new HBox(12, custom, add));
         body.setPadding(new Insets(18, 20, 20, 20));
@@ -237,7 +250,6 @@ public class MainController {
         return card;
     }
 
-    /** Gradient placeholder, with the server's photo on top if it loads. */
     private StackPane photo(MenuItemDTO d, double height) {
         int hue = (int) (((d.id() == null ? 0L : d.id()) * 47) % 360);
         Color a = Color.hsb(hue, 0.45, 0.30);
@@ -261,7 +273,6 @@ public class MainController {
             img.errorProperty().addListener((o, was, failed) -> { if (failed) p.getChildren().remove(iv); });
         }
 
-        // Rounded top corners: the clip is taller than the photo, so the bottom corners fall outside it.
         Rectangle clip = new Rectangle();
         clip.widthProperty().bind(p.widthProperty());
         clip.setHeight(height + 40);
@@ -269,6 +280,84 @@ public class MainController {
         clip.setArcHeight(32);
         p.setClip(clip);
         return p;
+    }
+
+    // ---------- Order drawer (NEW in Stage 7) ----------
+
+    /** Stage 8 builds the customize screen. Until then this does nothing. */
+    private void openCustomize(MenuItemDTO d) { }
+
+    private void addToCart(CartItem item) {
+        for (CartItem existing : cart) {
+            if (existing.sameAs(item)) {                 // same dish, same options: bump the quantity
+                existing.qtyProperty().set(existing.qty() + item.qty());
+                refreshCart();
+                return;
+            }
+        }
+        cart.add(item);
+        refreshCart();
+    }
+
+    /** Rebuilds the drawer from the cart. The one place that updates the drawer and the total. */
+    private void refreshCart() {
+        orderBox.getChildren().clear();
+        if (cart.isEmpty()) {
+            Label empty = new Label("Your table is waiting.\nAdd a dish to begin.");
+            empty.getStyleClass().add("empty-state");
+            empty.setWrapText(true);
+            empty.setMaxWidth(Double.MAX_VALUE);
+            empty.setAlignment(Pos.CENTER);
+            orderBox.getChildren().add(empty);
+        }
+        BigDecimal total = BigDecimal.ZERO;
+        int count = 0;
+        for (CartItem c : cart) {
+            orderBox.getChildren().add(row(c));
+            total = total.add(c.linePrice());
+            count += c.qty();
+        }
+        countBadge.setText(String.valueOf(count));
+        totalLabel.setText(money(total));
+        sendBtn.setDisable(cart.isEmpty());
+    }
+
+    private Node row(CartItem c) {
+        Label name = new Label(c.item().name());
+        name.getStyleClass().add("row-name");
+        name.setWrapText(true);
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        Label price = new Label(money(c.linePrice()));
+        price.getStyleClass().add("row-price");
+
+        Label mods = new Label(c.modifiers());
+        mods.getStyleClass().add("row-mod");
+        mods.setWrapText(true);
+
+        Button minus = new Button("–");
+        minus.getStyleClass().add("stepper-btn");
+        Label qty = new Label(String.valueOf(c.qty()));
+        qty.getStyleClass().add("qty");
+        qty.setMinWidth(36);
+        qty.setAlignment(Pos.CENTER);
+        Button plus = new Button("+");
+        plus.getStyleClass().add("stepper-btn");
+        minus.setOnAction(e -> {
+            if (c.qty() <= 1) cart.remove(c);            // going below 1 removes the line
+            else c.qtyProperty().set(c.qty() - 1);
+            refreshCart();
+        });
+        plus.setOnAction(e -> {
+            c.qtyProperty().set(c.qty() + 1);
+            refreshCart();
+        });
+        HBox stepper = new HBox(4, minus, qty, plus);
+        stepper.setAlignment(Pos.CENTER_LEFT);
+
+        VBox row = new VBox(6, new HBox(8, name, spacer, price), mods, stepper);
+        row.getStyleClass().add("order-row");
+        return row;
     }
 
     // ---------- Helpers ----------

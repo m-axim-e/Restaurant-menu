@@ -27,7 +27,6 @@
     <VBox HBox.hgrow="ALWAYS" spacing="18">
         <padding><Insets top="32" right="32" left="32"/></padding>
         <Label fx:id="categoryTitle" text="Menu" styleClass="page-title"/>
-        <!-- NEW in Stage 6: filter chips and the dish grid, both filled by MainController -->
         <HBox fx:id="chipBox" spacing="12"/>
         <ScrollPane styleClass="scroll" fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS">
             <GridPane fx:id="menuGrid" hgap="24" vgap="24">
@@ -48,8 +47,11 @@
             <Region HBox.hgrow="ALWAYS"/>
             <Button text="Clear" styleClass="link-btn" onAction="#onClear"/>
         </HBox>
-        <Label text="Your table is waiting.&#10;Add a dish to begin." styleClass="empty-state" wrapText="true"/>
-        <Region VBox.vgrow="ALWAYS"/>
+        <!-- NEW in Stage 7: order rows are added here by MainController -->
+        <ScrollPane styleClass="scroll" fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS">
+            <VBox fx:id="orderBox" spacing="12"/>
+        </ScrollPane>
+        <TextField fx:id="noteField" promptText="Kitchen / allergy note" styleClass="note-field"/>
         <HBox>
             <Label text="Total" styleClass="total-big"/>
             <Region HBox.hgrow="ALWAYS"/>
