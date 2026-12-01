@@ -4,8 +4,12 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
-<HBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="com.restaurant.table.MainController">
+<!-- NEW in Stage 8: the root is a StackPane so overlays (customize screen) can sit on top of the layout -->
+<StackPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+           fx:id="overlayRoot" styleClass="root-bg"
+           fx:controller="com.restaurant.table.MainController">
+
+<HBox maxWidth="Infinity" maxHeight="Infinity">
 
     <!-- Left rail -->
     <VBox styleClass="nav" spacing="30" minWidth="240" prefWidth="240" maxWidth="240">
@@ -47,7 +51,6 @@
             <Region HBox.hgrow="ALWAYS"/>
             <Button text="Clear" styleClass="link-btn" onAction="#onClear"/>
         </HBox>
-        <!-- NEW in Stage 7: order rows are added here by MainController -->
         <ScrollPane styleClass="scroll" fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS">
             <VBox fx:id="orderBox" spacing="12"/>
         </ScrollPane>
@@ -61,3 +64,5 @@
                 maxWidth="Infinity" disable="true" onAction="#onSend"/>
     </VBox>
 </HBox>
+
+</StackPane>

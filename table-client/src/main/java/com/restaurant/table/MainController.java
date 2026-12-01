@@ -1,21 +1,26 @@
 package com.restaurant.table;
 
 import com.restaurant.shared.dto.CategoryDTO;
+import com.restaurant.shared.dto.ExtraDTO;
 import com.restaurant.shared.dto.MenuItemDTO;
+import com.restaurant.shared.enums.Doneness;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.application.Platform;
+import javafx.event.Event;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -52,16 +57,17 @@ public class MainController {
     private String loadError;
     private Timeline menuPoll;
 
-    private final List<CartItem> cart = new ArrayList<>();   // NEW: the customer's basket
+    private final List<CartItem> cart = new ArrayList<>();
 
+    @FXML private StackPane overlayRoot;   // NEW: the layer overlays are added to
     @FXML private Label tableBadge;
     @FXML private Label statusPill;
     @FXML private Label categoryTitle;
     @FXML private HBox chipBox;
     @FXML private GridPane menuGrid;
     @FXML private VBox categoryBox;
-    @FXML private VBox orderBox;          // NEW
-    @FXML private TextField noteField;    // NEW
+    @FXML private VBox orderBox;
+    @FXML private TextField noteField;
     @FXML private Label countBadge;
     @FXML private Label totalLabel;
     @FXML private Button sendBtn;
@@ -71,7 +77,7 @@ public class MainController {
         tableBadge.setText(String.format("TABLE %02d", TABLE_NUMBER));
         buildChips();
         showMenu();
-        refreshCart();                    // NEW: shows the empty state
+        refreshCart();
         loadMenu(true);
 
         menuPoll = new Timeline(new KeyFrame(Duration.seconds(10), e -> loadMenu(false)));
@@ -82,7 +88,7 @@ public class MainController {
     @FXML private void onCallServer() { }
 
     @FXML
-    private void onClear() {              // NEW
+    private void onClear() {
         cart.clear();
         refreshCart();
     }
@@ -235,9 +241,8 @@ public class MainController {
         add.setMaxWidth(Double.MAX_VALUE);
         custom.setDisable(!d.available());
         add.setDisable(!d.available());
-        custom.setOnAction(e -> openCustomize(d));      // NEW
-        add.setOnAction(e -> {                          // NEW
-            // Steaks and burgers need a cooking level, so they go through Customize.
+        custom.setOnAction(e -> openCustomize(d));
+        add.setOnAction(e -> {
             if (d.requiresDoneness()) openCustomize(d);
             else addToCart(new CartItem(d, null, List.of(), 1));
         });
@@ -282,14 +287,124 @@ public class MainController {
         return p;
     }
 
-    // ---------- Order drawer (NEW in Stage 7) ----------
+    // ---------- Customize screen (NEW in Stage 8) ----------
 
-    /** Stage 8 builds the customize screen. Until then this does nothing. */
-    private void openCustomize(MenuItemDTO d) { }
+    private void openCustomize(MenuItemDTO d) {
+        // The scrim is the dimmed full-screen layer; the modal sits in its centre.
+        StackPane scrim = new StackPane();
+        scrim.getStyleClass().add("scrim");
+        scrim.setOnMouseClicked(e -> overlayRoot.getChildren().remove(scrim));   // tap outside to close
+
+        StackPane photo = photo(d, 200);
+        Button close = new Button("✕");
+        close.getStyleClass().add("icon-btn");
+        close.setOnAction(e -> overlayRoot.getChildren().remove(scrim));
+        StackPane.setAlignment(close, Pos.TOP_RIGHT);
+        StackPane.setMargin(close, new Insets(12));
+        photo.getChildren().add(close);
+
+        Label name = new Label(d.name());
+        name.getStyleClass().add("drawer-title");
+        Label desc = new Label(d.description() == null ? "" : d.description());
+        desc.getStyleClass().add("desc");
+        desc.setWrapText(true);
+        VBox body = new VBox(16, name, desc);
+        body.setPadding(new Insets(22, 28, 26, 28));
+
+        // Cooking level: only for dishes the server flags with requiresDoneness.
+        ToggleGroup levels = new ToggleGroup();
+        if (d.requiresDoneness()) {
+            Label heading = new Label("Cooking level (required)");
+            heading.getStyleClass().add("section-title");
+            FlowPane options = new FlowPane(10, 10);
+            for (Doneness level : Doneness.values()) {
+                ToggleButton b = new ToggleButton(level.getLabel());
+                b.getStyleClass().add("chip");
+                b.setUserData(level);          // keep the enum itself, not just the text
+                b.setToggleGroup(levels);
+                options.getChildren().add(b);
+            }
+            body.getChildren().addAll(heading, options);
+        }
+
+        // Paid extras: whatever the server lists for this dish.
+        List<CheckBox> extraBoxes = new ArrayList<>();
+        if (!d.extras().isEmpty()) {
+            Label heading = new Label("Enhancements");
+            heading.getStyleClass().add("section-title");
+            body.getChildren().add(heading);
+            for (ExtraDTO x : d.extras()) {
+                CheckBox cb = new CheckBox(x.name() + "    +" + money(x.price()));
+                cb.getStyleClass().add("extra-check");
+                cb.setUserData(x);
+                extraBoxes.add(cb);
+                body.getChildren().add(cb);
+            }
+        }
+
+        // Quantity stepper and the gold button.
+        int[] qty = {1};
+        Label qtyLabel = new Label("1");
+        qtyLabel.getStyleClass().add("qty");
+        qtyLabel.setMinWidth(36);
+        qtyLabel.setAlignment(Pos.CENTER);
+        Button minus = new Button("–");
+        minus.getStyleClass().add("stepper-btn");
+        Button plus = new Button("+");
+        plus.getStyleClass().add("stepper-btn");
+        HBox stepper = new HBox(4, minus, qtyLabel, plus);
+        stepper.setAlignment(Pos.CENTER);
+        Button addBtn = new Button();
+        addBtn.getStyleClass().add("cta");
+        addBtn.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(addBtn, Priority.ALWAYS);
+
+        // One method refreshes the label, the price and whether Add is allowed.
+        Runnable update = () -> {
+            BigDecimal unit = d.price() == null ? BigDecimal.ZERO : d.price();
+            for (CheckBox cb : extraBoxes) {
+                if (cb.isSelected()) {
+                    BigDecimal extra = ((ExtraDTO) cb.getUserData()).price();
+                    if (extra != null) unit = unit.add(extra);
+                }
+            }
+            qtyLabel.setText(String.valueOf(qty[0]));
+            addBtn.setText("Add to Order — " + money(unit.multiply(BigDecimal.valueOf(qty[0]))));
+            addBtn.setDisable(d.requiresDoneness() && levels.getSelectedToggle() == null);
+        };
+        extraBoxes.forEach(cb -> cb.setOnAction(e -> update.run()));
+        levels.selectedToggleProperty().addListener((obs, old, now) -> update.run());
+        minus.setOnAction(e -> { if (qty[0] > 1) { qty[0]--; update.run(); } });
+        plus.setOnAction(e -> { qty[0]++; update.run(); });
+        addBtn.setOnAction(e -> {
+            List<ExtraDTO> chosen = extraBoxes.stream().filter(CheckBox::isSelected)
+                    .map(cb -> (ExtraDTO) cb.getUserData()).toList();
+            Doneness level = levels.getSelectedToggle() == null
+                    ? null : (Doneness) levels.getSelectedToggle().getUserData();
+            addToCart(new CartItem(d, level, chosen, qty[0]));
+            overlayRoot.getChildren().remove(scrim);
+        });
+        update.run();
+
+        HBox bar = new HBox(16, stepper, addBtn);
+        bar.setAlignment(Pos.CENTER);
+        body.getChildren().add(bar);
+
+        VBox modal = new VBox(photo, body);
+        modal.getStyleClass().add("modal");
+        modal.setMinWidth(720);
+        modal.setMaxWidth(720);
+        modal.setMaxHeight(Region.USE_PREF_SIZE);
+        modal.setOnMouseClicked(Event::consume);      // taps inside the modal must not close it
+        scrim.getChildren().add(modal);
+        overlayRoot.getChildren().add(scrim);
+    }
+
+    // ---------- Order drawer ----------
 
     private void addToCart(CartItem item) {
         for (CartItem existing : cart) {
-            if (existing.sameAs(item)) {                 // same dish, same options: bump the quantity
+            if (existing.sameAs(item)) {
                 existing.qtyProperty().set(existing.qty() + item.qty());
                 refreshCart();
                 return;
@@ -299,7 +414,6 @@ public class MainController {
         refreshCart();
     }
 
-    /** Rebuilds the drawer from the cart. The one place that updates the drawer and the total. */
     private void refreshCart() {
         orderBox.getChildren().clear();
         if (cart.isEmpty()) {
@@ -344,7 +458,7 @@ public class MainController {
         Button plus = new Button("+");
         plus.getStyleClass().add("stepper-btn");
         minus.setOnAction(e -> {
-            if (c.qty() <= 1) cart.remove(c);            // going below 1 removes the line
+            if (c.qty() <= 1) cart.remove(c);
             else c.qtyProperty().set(c.qty() - 1);
             refreshCart();
         });
