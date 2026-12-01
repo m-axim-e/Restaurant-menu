@@ -80,3 +80,11 @@
 .extra-check .box { -fx-background-color: #121316; -fx-border-color: #2C303A; -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 7; }
 .extra-check:selected .box { -fx-background-color: #D4AF37; }
 .extra-check .mark { -fx-background-color: #121316; }
+
+/* Stage 10: toast */
+.toast { -fx-background-color: #D4AF37; -fx-text-fill: #121316; -fx-padding: 14 28; -fx-background-radius: 28;
+  -fx-font-size: 16; -fx-font-weight: bold; }
+
+/* Stage 10: toast */
+.toast { -fx-background-color: #D4AF37; -fx-text-fill: #121316; -fx-padding: 14 28; -fx-background-radius: 28;
+  -fx-font-size: 16; -fx-font-weight: bold; }

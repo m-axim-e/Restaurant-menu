@@ -31,6 +31,7 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.SVGPath;
 import javafx.util.Duration;
+import javafx.animation.PauseTransition;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -56,6 +57,7 @@ public class MainController {
     private boolean loaded;
     private String loadError;
     private Timeline menuPoll;
+    private boolean offline;            // true while the server can't be reached after the menu had loaded
 
     private final List<CartItem> cart = new ArrayList<>();
 
@@ -85,7 +87,18 @@ public class MainController {
         menuPoll.play();
     }
 
-    @FXML private void onCallServer() { }
+@FXML
+private void onCallServer() {
+    // There is no "call server" endpoint yet, so this only confirms on screen.
+    toast("A server is on the way to Table " + TABLE_NUMBER);
+}
+
+@FXML
+private void onSend() {
+    // PLACEHOLDER until Stage 9: the server has no orders endpoint yet.
+    // Stage 9 replaces this line with the code that posts the basket to the server.
+    toast("Order sending isn't connected yet");
+}
 
     @FXML
     private void onClear() {
@@ -93,29 +106,37 @@ public class MainController {
         refreshCart();
     }
 
-    @FXML private void onSend() { }
 
     // ---------- Server data ----------
 
-    private void loadMenu(boolean initial) {
-        Thread t = new Thread(() -> {
-            try {
-                List<CategoryDTO> cats = new ArrayList<>(ApiClient.fetchCategories());
-                cats.sort(Comparator.comparingInt(CategoryDTO::displayOrder));
-                List<MenuItemDTO> items = ApiClient.fetchMenu();
-                Platform.runLater(() -> applyMenu(cats, items));
-            } catch (Exception e) {
-                if (initial) {
-                    Platform.runLater(() -> {
-                        loadError = "We can't reach the kitchen system. Please call a server.";
-                        showMenu();
-                    });
+private void loadMenu(boolean initial) {
+    Thread t = new Thread(() -> {
+        try {
+            List<CategoryDTO> cats = new ArrayList<>(ApiClient.fetchCategories());
+            cats.sort(Comparator.comparingInt(CategoryDTO::displayOrder));
+            List<MenuItemDTO> items = ApiClient.fetchMenu();
+            Platform.runLater(() -> {
+                if (offline) {
+                    offline = false;
+                    toast("Back online");
                 }
-            }
-        });
-        t.setDaemon(true);
-        t.start();
-    }
+                applyMenu(cats, items);
+            });
+        } catch (Exception e) {
+            Platform.runLater(() -> {
+                if (initial) {
+                    loadError = "We can't reach the kitchen system. Please call a server.";
+                    showMenu();
+                } else if (loaded && !offline) {
+                    offline = true;            // warn once, not every 10 seconds
+                    toast("Connection lost. Retrying...");
+                }
+            });
+        }
+    });
+    t.setDaemon(true);
+    t.start();
+}
 
     private void applyMenu(List<CategoryDTO> cats, List<MenuItemDTO> items) {
         boolean changed = !loaded || loadError != null || !cats.equals(categories) || !items.equals(dishes);
@@ -473,6 +494,22 @@ public class MainController {
         row.getStyleClass().add("order-row");
         return row;
     }
+
+    
+    // ---------- Toast (NEW in Stage 10) ----------
+
+/** A short message that appears at the bottom of the screen and removes itself. */
+private void toast(String message) {
+    Label l = new Label(message);
+    l.getStyleClass().add("toast");
+    l.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+    StackPane.setAlignment(l, Pos.BOTTOM_CENTER);
+    StackPane.setMargin(l, new Insets(0, 0, 48, 0));
+    overlayRoot.getChildren().add(l);
+    PauseTransition close = new PauseTransition(Duration.seconds(3));
+    close.setOnFinished(e -> overlayRoot.getChildren().remove(l));
+    close.play();
+}
 
     // ---------- Helpers ----------
 
