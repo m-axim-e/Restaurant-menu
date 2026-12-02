@@ -88,3 +88,7 @@
 /* Stage 10: toast */
 .toast { -fx-background-color: #D4AF37; -fx-text-fill: #121316; -fx-padding: 14 28; -fx-background-radius: 28;
   -fx-font-size: 16; -fx-font-weight: bold; }
+
+/* Stage 9: confirmation screen */
+.confirm-check { -fx-font-size: 64; -fx-text-fill: #D4AF37; -fx-border-color: #D4AF37; -fx-border-radius: 60;
+  -fx-min-width: 100; -fx-min-height: 100; -fx-alignment: center; }
