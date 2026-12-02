@@ -32,6 +32,8 @@ import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.SVGPath;
 import javafx.util.Duration;
 import javafx.animation.PauseTransition;
+import com.restaurant.shared.dto.OrderDTO;
+import com.restaurant.shared.dto.OrderItemDTO;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -58,6 +60,9 @@ public class MainController {
     private String loadError;
     private Timeline menuPoll;
     private boolean offline;            // true while the server can't be reached after the menu had loaded
+    private boolean sending;            // true while an order is on its way to the server
+    private Long trackedOrderId;        // the order the status pill is following
+    private Timeline statusPoll;        // checks that order's status every 5 seconds
 
     private final List<CartItem> cart = new ArrayList<>();
 
@@ -95,9 +100,39 @@ private void onCallServer() {
 
 @FXML
 private void onSend() {
-    // PLACEHOLDER until Stage 9: the server has no orders endpoint yet.
-    // Stage 9 replaces this line with the code that posts the basket to the server.
-    toast("Order sending isn't connected yet");
+    if (cart.isEmpty() || sending) return;
+    String note = noteField.getText().trim();
+    // Turn every basket line into the shared OrderItemDTO the server understands (the Stage 3 method).
+    List<OrderItemDTO> lines = cart.stream().map(c -> c.toOrderItem(note)).toList();
+    OrderDTO order = OrderDTO.forSubmission(TABLE_NUMBER, lines);
+
+    sending = true;
+    sendBtn.setDisable(true);
+    sendBtn.setText("Sending...");
+    Thread t = new Thread(() -> {
+        try {
+            OrderDTO saved = ApiClient.submitOrder(order);
+            Platform.runLater(() -> {
+                sending = false;
+                sendBtn.setText("Send Order to Kitchen");
+                cart.clear();
+                noteField.clear();
+                refreshCart();
+                showConfirmation(saved.id());
+                if (saved.id() != null) trackOrder(saved.id());
+            });
+        } catch (Exception e) {
+            // Keep the basket so the customer loses nothing, and tell them plainly.
+            Platform.runLater(() -> {
+                sending = false;
+                sendBtn.setText("Send Order to Kitchen");
+                refreshCart();
+                toast("We couldn't send your order. Please call a server.");
+            });
+        }
+    });
+    t.setDaemon(true);
+    t.start();
 }
 
     @FXML
@@ -454,7 +489,7 @@ private void loadMenu(boolean initial) {
         }
         countBadge.setText(String.valueOf(count));
         totalLabel.setText(money(total));
-        sendBtn.setDisable(cart.isEmpty());
+        sendBtn.setDisable(cart.isEmpty() || sending);
     }
 
     private Node row(CartItem c) {
@@ -495,7 +530,64 @@ private void loadMenu(boolean initial) {
         return row;
     }
 
-    
+ // ---------- Order status and confirmation (NEW in Stage 9) ----------
+
+private void trackOrder(long id) {
+    if (statusPoll != null) statusPoll.stop();
+    trackedOrderId = id;
+    statusPill.setText("Order #" + id + " • Pending");
+    statusPoll = new Timeline(new KeyFrame(Duration.seconds(5), e -> pollStatus(id)));
+    statusPoll.setCycleCount(Timeline.INDEFINITE);
+    statusPoll.play();
+}
+
+private void pollStatus(long id) {
+    Thread t = new Thread(() -> {
+        try {
+            OrderDTO o = ApiClient.fetchOrder(id);
+            Platform.runLater(() -> {
+                // Ignore late answers about an order we are no longer following.
+                if (!Objects.equals(trackedOrderId, id) || o.status() == null) return;
+                statusPill.setText("Order #" + id + " • " + o.status().getLabel());
+                if (o.status().isFinal() && statusPoll != null) statusPoll.stop();
+            });
+        } catch (Exception ignored) {
+            // Server unreachable or no such endpoint: keep showing the last known status.
+        }
+    });
+    t.setDaemon(true);
+    t.start();
+}
+
+private void showConfirmation(Long orderId) {
+    StackPane scrim = new StackPane();
+    scrim.getStyleClass().add("scrim");
+    Label check = new Label("✓");
+    check.getStyleClass().add("confirm-check");
+    Label title = new Label("Your order has been sent to the kitchen");
+    title.getStyleClass().add("drawer-title");
+    Label sub = new Label(orderId == null ? "Thank you" : "Order #" + orderId);
+    sub.getStyleClass().add("desc");
+    Button ok = new Button("Continue browsing");
+    ok.getStyleClass().add("btn-primary");
+    ok.setPrefWidth(260);
+    ok.setOnAction(e -> overlayRoot.getChildren().remove(scrim));
+
+    VBox box = new VBox(16, check, title, sub, ok);
+    box.setAlignment(Pos.CENTER);
+    box.getStyleClass().add("modal");
+    box.setPadding(new Insets(44));
+    box.setMaxWidth(620);
+    box.setMaxHeight(Region.USE_PREF_SIZE);
+    scrim.getChildren().add(box);
+    overlayRoot.getChildren().add(scrim);
+
+    // Close itself after 8 seconds, so a table is never left on this screen.
+    PauseTransition close = new PauseTransition(Duration.seconds(8));
+    close.setOnFinished(e -> overlayRoot.getChildren().remove(scrim));
+    close.play();
+}
+
     // ---------- Toast (NEW in Stage 10) ----------
 
 /** A short message that appears at the bottom of the screen and removes itself. */
