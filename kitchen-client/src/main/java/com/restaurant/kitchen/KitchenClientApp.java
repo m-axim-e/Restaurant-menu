@@ -41,7 +41,6 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.time.Duration as JavaDuration;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -404,7 +403,8 @@ public class KitchenClientApp extends Application {
 
     private String elapsedText(LocalDateTime createdAt) {
         if (createdAt == null) return "--:--";
-        long seconds = Math.max(0, JavaDuration.between(createdAt, LocalDateTime.now()).toSeconds());
+        long seconds = Math.max(0,
+        java.time.Duration.between(createdAt, LocalDateTime.now()).toSeconds());
         long minutes = seconds / 60;
         long remaining = seconds % 60;
         return String.format("%02d:%02d", minutes, remaining);
