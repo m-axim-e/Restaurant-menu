@@ -1,99 +1,81 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
+
 package com.restaurant.server.order;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.restaurant.shared.dto.OrderDTO;
 import com.restaurant.shared.dto.OrderItemDTO;
-import com.restaurant.shared.enums.OrderStatus;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
+import com.restaurant.shared.dto.ExtraDTO;
+import org.springframework.stereotype.Component;
 
-import java.time.LocalDateTime;
+import java.io.IOException;
 import java.util.List;
 
-@Service
-public class OrderService {
+@Component
+public class OrderMapper {
 
-    private final OrderRepository orderRepository;
-    private final OrderMapper orderMapper;
+    private final ObjectMapper objectMapper;
 
-    public OrderService(OrderRepository orderRepository, OrderMapper orderMapper) {
-        this.orderRepository = orderRepository;
-        this.orderMapper = orderMapper;
+    public OrderMapper(ObjectMapper objectMapper) {
+        this.objectMapper = objectMapper;
     }
 
-    @Transactional
-    public OrderDTO createOrder(OrderDTO request) {
-        if (request.items() == null || request.items().isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Order must contain at least one item");
+    public OrderItemEntity toItemEntity(OrderItemDTO dto) {
+        OrderItemEntity item = new OrderItemEntity();
+
+        item.setMenuItemId(dto.menuItemId());
+        item.setName(dto.name());
+        item.setQuantity(dto.quantity());
+        item.setUnitPrice(dto.unitPrice());
+        item.setDoneness(dto.doneness());
+        item.setSpecialInstructions(dto.specialInstructions());
+
+        try {
+            item.setExtrasJson(objectMapper.writeValueAsString(dto.extras()));
+        } catch (IOException e) {
+            throw new IllegalStateException("Could not save order extras", e);
         }
 
-        LocalDateTime now = LocalDateTime.now();
-
-        OrderEntity order = new OrderEntity();
-        order.setTableNumber(request.tableNumber());
-        order.setStatus(OrderStatus.PENDING);
-        order.setTotal(request.calculateTotal());
-        order.setCreatedAt(now);
-        order.setUpdatedAt(now);
-
-        for (OrderItemDTO itemDTO : request.items()) {
-            order.addItem(orderMapper.toItemEntity(itemDTO));
-        }
-
-        OrderEntity saved = orderRepository.save(order);
-        OrderDTO createdDto = orderMapper.toDTO(saved);
-
-        // TODO (Part B): Broadcast createdDto to /topic/kitchen-orders
-        return createdDto;
+        return item;
     }
 
-    @Transactional(readOnly = true)
-    public List<OrderDTO> getOrders(OrderStatus status, Integer tableNumber, boolean activeOnly) {
-        List<OrderEntity> orders;
-
-        if (status != null) {
-            orders = orderRepository.findByStatusOrderByCreatedAtAsc(status);
-        } else if (tableNumber != null) {
-            orders = orderRepository.findByTableNumberOrderByCreatedAtDesc(tableNumber);
-        } else if (activeOnly) {
-            orders = orderRepository.findByStatusNotOrderByCreatedAtAsc(OrderStatus.COMPLETED);
-        } else {
-            orders = orderRepository.findAllByOrderByCreatedAtDesc();
-        }
-
-        return orders.stream()
-                .map(orderMapper::toDTO)
-                .toList();
+    public OrderDTO toDTO(OrderEntity entity) {
+        return new OrderDTO(
+                entity.getId(),
+                entity.getTableNumber(),
+                entity.getStatus(),
+                entity.getItems().stream()
+                        .map(this::toItemDTO)
+                        .toList(),
+                entity.getTotal(),
+                entity.getCreatedAt(),
+                entity.getUpdatedAt()
+        );
     }
 
-    @Transactional(readOnly = true)
-    public OrderDTO getOrderById(Long id) {
-        OrderEntity order = orderRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found: " + id));
-        return orderMapper.toDTO(order);
-    }
+    private OrderItemDTO toItemDTO(OrderItemEntity entity) {
+        List<ExtraDTO> extras;
 
-    @Transactional
-    public OrderDTO updateOrderStatus(Long id, OrderStatus newStatus) {
-        if (newStatus == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Status is required");
+        try {
+            String json = entity.getExtrasJson();
+            extras = (json == null || json.isBlank())
+                    ? List.of()
+                    : objectMapper.readValue(
+                            json,
+                            new TypeReference<List<ExtraDTO>>() {}
+                    );
+        } catch (IOException e) {
+            throw new IllegalStateException("Could not read order extras", e);
         }
 
-        OrderEntity order = orderRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found: " + id));
-
-        order.setStatus(newStatus);
-        order.setUpdatedAt(LocalDateTime.now());
-
-        OrderEntity saved = orderRepository.save(order);
-        OrderDTO updatedDto = orderMapper.toDTO(saved);
-
-        // TODO (Part B): Broadcast updatedDto to /topic/kitchen-orders and /topic/table-{tableNumber}
-        return updatedDto;
+        return new OrderItemDTO(
+                entity.getMenuItemId(),
+                entity.getName(),
+                entity.getQuantity(),
+                entity.getUnitPrice(),
+                entity.getDoneness(),
+                extras,
+                entity.getSpecialInstructions()
+        );
     }
 }
