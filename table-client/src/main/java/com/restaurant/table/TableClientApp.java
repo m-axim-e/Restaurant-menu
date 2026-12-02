@@ -1,57 +1,28 @@
 package com.restaurant.table;
 
-import com.restaurant.shared.api.ApiPaths;
-import com.restaurant.shared.dto.MenuItemDTO;
-import com.restaurant.shared.util.Json;
 import javafx.application.Application;
-import javafx.application.Platform;
-import javafx.geometry.Pos;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
-import javafx.scene.control.Label;
-import javafx.scene.layout.StackPane;
+import javafx.scene.input.KeyCombination;
 import javafx.stage.Stage;
 
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.util.List;
-
-/**
- * PLACEHOLDER so the Gradle build runs. Replace with the real application
- * (keep the class name, or update mainClass in this module's build.gradle.kts).
- * It only proves that JavaFX, :shared and the server REST API are wired up.
- */
 public class TableClientApp extends Application {
 
-    private static final String SERVER = "http://localhost:8080";
-
     @Override
-    public void start(Stage stage) {
-        Label label = new Label("Table Client - contacting server...");
-        label.setStyle("-fx-font-size: 24px;");
-        StackPane root = new StackPane(label);
-        root.setAlignment(Pos.CENTER);
+    public void start(Stage stage) throws Exception {
+        // The FXML root is already the StackPane that carries the dark background.
+        Parent ui = new FXMLLoader(getClass().getResource("/main.fxml")).load();
 
-        Thread t = new Thread(() -> {
-            String text;
-            try {
-                HttpRequest request = HttpRequest.newBuilder(URI.create(SERVER + ApiPaths.MENU)).GET().build();
-                HttpResponse<String> response = HttpClient.newHttpClient()
-                        .send(request, HttpResponse.BodyHandlers.ofString());
-                List<MenuItemDTO> menu = Json.readList(response.body(), MenuItemDTO.class);
-                text = "Table Client - connected. Menu items loaded: " + menu.size();
-            } catch (Exception e) {
-                text = "Table Client - server not reachable (start :server:bootRun first)";
-            }
-            String finalText = text;
-            Platform.runLater(() -> label.setText(finalText));
-        });
-        t.setDaemon(true);
-        t.start();
+        Scene scene = new Scene(ui, 1400, 900);
+        scene.getStylesheets().add(getClass().getResource("/styles.css").toExternalForm());
+        stage.setTitle("L'Atelier USIU");
+        stage.setScene(scene);
 
-        stage.setTitle("Table Client");
-        stage.setScene(new Scene(root, 800, 500));
+        // Kiosk mode: the table tablet is always full screen. Staff exit with Ctrl+Shift+Q.
+        stage.setFullScreenExitHint("");
+        stage.setFullScreenExitKeyCombination(KeyCombination.keyCombination("Ctrl+Shift+Q"));
+        stage.setFullScreen(true);
         stage.show();
     }
 

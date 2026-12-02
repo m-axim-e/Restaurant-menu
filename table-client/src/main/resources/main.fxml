@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<!-- NEW in Stage 8: the root is a StackPane so overlays (customize screen) can sit on top of the layout -->
+<StackPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+           fx:id="overlayRoot" styleClass="root-bg"
+           fx:controller="com.restaurant.table.MainController">
+
+<HBox maxWidth="Infinity" maxHeight="Infinity">
+
+    <!-- Left rail -->
+    <VBox styleClass="nav" spacing="30" minWidth="240" prefWidth="240" maxWidth="240">
+        <VBox spacing="10">
+            <Label text="L" styleClass="monogram"/>
+            <Label text="L'Atelier USIU" styleClass="brand-name"/>
+            <Label fx:id="tableBadge" styleClass="table-badge"/>
+        </VBox>
+        <ScrollPane styleClass="scroll" fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS">
+            <VBox fx:id="categoryBox" spacing="10"/>
+        </ScrollPane>
+        <VBox spacing="12">
+            <Button text="Call Server" styleClass="outline-btn" onAction="#onCallServer"/>
+            <Label fx:id="statusPill" text="No active order" styleClass="status-pill" maxWidth="Infinity"/>
+        </VBox>
+    </VBox>
+
+    <!-- Centre -->
+    <VBox HBox.hgrow="ALWAYS" spacing="18">
+        <padding><Insets top="32" right="32" left="32"/></padding>
+        <Label fx:id="categoryTitle" text="Menu" styleClass="page-title"/>
+        <HBox fx:id="chipBox" spacing="12"/>
+        <ScrollPane styleClass="scroll" fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS">
+            <GridPane fx:id="menuGrid" hgap="24" vgap="24">
+                <padding><Insets top="8" bottom="32"/></padding>
+                <columnConstraints>
+                    <ColumnConstraints percentWidth="50"/>
+                    <ColumnConstraints percentWidth="50"/>
+                </columnConstraints>
+            </GridPane>
+        </ScrollPane>
+    </VBox>
+
+    <!-- Right drawer -->
+    <VBox styleClass="drawer" spacing="18" minWidth="380" prefWidth="380" maxWidth="380">
+        <HBox spacing="10" alignment="CENTER_LEFT">
+            <Label text="Your Table Order" styleClass="drawer-title"/>
+            <Label fx:id="countBadge" text="0" styleClass="badge"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button text="Clear" styleClass="link-btn" onAction="#onClear"/>
+        </HBox>
+        <ScrollPane styleClass="scroll" fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS">
+            <VBox fx:id="orderBox" spacing="12"/>
+        </ScrollPane>
+        <TextField fx:id="noteField" promptText="Kitchen / allergy note" styleClass="note-field"/>
+        <HBox>
+            <Label text="Total" styleClass="total-big"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="totalLabel" text="0" styleClass="total-big"/>
+        </HBox>
+        <Button fx:id="sendBtn" text="Send Order to Kitchen" styleClass="cta"
+                maxWidth="Infinity" disable="true" onAction="#onSend"/>
+    </VBox>
+</HBox>
+
+</StackPane>
