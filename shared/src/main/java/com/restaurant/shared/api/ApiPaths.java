@@ -14,6 +14,19 @@ public final class ApiPaths {
         return ORDERS + "/" + orderId + "/status";
     }
 
+    /**
+     * Full URL for a menu image. imageUrl may be a path on our server
+     * ("/images/ribeye.jpg") or a full external link ("https://...").
+     */
+    public static String imageUrl(String serverBaseUrl, String imageUrl) {
+        if (imageUrl == null || imageUrl.isBlank()) {
+            return null;
+        }
+        return imageUrl.startsWith("http://") || imageUrl.startsWith("https://")
+                ? imageUrl
+                : serverBaseUrl + imageUrl;
+    }
+
     private ApiPaths() {
     }
 }
