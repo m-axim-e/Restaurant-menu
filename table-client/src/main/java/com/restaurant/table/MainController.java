@@ -94,8 +94,25 @@ public class MainController {
 
 @FXML
 private void onCallServer() {
-    // There is no "call server" endpoint yet, so this only confirms on screen.
-    toast("A server is on the way to Table " + TABLE_NUMBER);
+
+    Thread thread = new Thread(() -> {
+        try {
+            ApiClient.callServer(TABLE_NUMBER);
+
+            Platform.runLater(() ->
+                    toast("Your server has been notified!")
+            );
+
+        } catch (Exception e) {
+            Platform.runLater(() ->
+                    toast("Could not contact the server. Please try again.")
+            );
+            e.printStackTrace();
+        }
+    });
+
+    thread.setDaemon(true);
+    thread.start();
 }
 
 @FXML

@@ -4,6 +4,7 @@ import com.restaurant.shared.api.ApiPaths;
 import com.restaurant.shared.dto.CategoryDTO;
 import com.restaurant.shared.dto.MenuItemDTO;
 import com.restaurant.shared.dto.OrderDTO;
+import com.restaurant.shared.dto.ServiceCallDTO;
 import com.restaurant.shared.util.Json;
 
 import java.io.IOException;
@@ -53,6 +54,22 @@ public final class ApiClient {
                 .POST(HttpRequest.BodyPublishers.ofString(Json.write(order)))
                 .build();
         return Json.read(send(request), OrderDTO.class);
+    }
+    
+    public static void callServer(int tableNumber)
+        throws IOException, InterruptedException {
+
+    ServiceCallDTO requestBody = new ServiceCallDTO(tableNumber);
+
+    HttpRequest request = HttpRequest.newBuilder(
+            URI.create(SERVER + ApiPaths.SERVICE_CALL))
+            .timeout(Duration.ofSeconds(8))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(
+                    Json.write(requestBody)))
+            .build();
+
+    send(request);
     }
 
     // NEW in Stage 9: read one order back, to see its current status

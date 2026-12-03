@@ -10,6 +10,7 @@ import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import com.restaurant.shared.dto.ServiceNotificationDTO;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -99,39 +100,68 @@ public class OrderService {
         return orderMapper.toDTO(order);
     }
 
-    @Transactional
-    public OrderDTO updateOrderStatus(Long id, OrderStatus newStatus) {
-        if (newStatus == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Status is required"
-            );
-        }
+    
+@Transactional
+public OrderDTO updateOrderStatus(Long id, OrderStatus newStatus) {
 
-        OrderEntity order = orderRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Order not found: " + id
-                ));
-
-        order.setStatus(newStatus);
-        order.setUpdatedAt(LocalDateTime.now());
-
-        OrderEntity saved = orderRepository.save(order);
-        OrderDTO updatedDto = orderMapper.toDTO(saved);
-
-        // Update the kitchen
-        messagingTemplate.convertAndSend(
-                Topics.KITCHEN_ORDERS,
-                updatedDto
+    if (newStatus == null) {
+        throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Status is required"
         );
-
-        // Notify the table that placed the order
-        messagingTemplate.convertAndSend(
-                Topics.table(saved.getTableNumber()),
-                updatedDto
-        );
-
-        return updatedDto;
     }
+
+    // Find the existing order
+    OrderEntity order = orderRepository.findById(id)
+            .orElseThrow(() -> new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Order not found: " + id
+            ));
+
+    // Remember the previous status
+    OrderStatus previousStatus = order.getStatus();
+
+    // Update the order
+    order.setStatus(newStatus);
+    order.setUpdatedAt(LocalDateTime.now());
+
+    OrderEntity saved = orderRepository.save(order);
+    OrderDTO updatedDto = orderMapper.toDTO(saved);
+
+    // Notify service staff when food is ready
+    if (newStatus == OrderStatus.READY
+            && previousStatus != OrderStatus.READY) {
+
+        ServiceNotificationDTO notification =
+                new ServiceNotificationDTO(
+                        "ORDER_READY",
+                        saved.getId(),
+                        saved.getTableNumber(),
+                        "Order #" + saved.getId()
+                                + " is ready for Table "
+                                + saved.getTableNumber(),
+                        LocalDateTime.now()
+                );
+
+        messagingTemplate.convertAndSend(
+                Topics.SERVICE_NOTIFICATIONS,
+                notification
+        );
+    }
+
+    // Update the kitchen
+    messagingTemplate.convertAndSend(
+            Topics.KITCHEN_ORDERS,
+            updatedDto
+    );
+
+    // Notify the table that placed the order
+    messagingTemplate.convertAndSend(
+            Topics.table(saved.getTableNumber()),
+            updatedDto
+    );
+
+    return updatedDto;
+}
+
 }
