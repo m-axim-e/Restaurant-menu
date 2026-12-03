@@ -636,7 +636,7 @@ private void toast(String message) {
     }
 
     private static String money(BigDecimal v) {
-        return String.format("$%,.2f", v == null ? BigDecimal.ZERO : v);
+        return String.format("KSh %,.2f", v == null ? BigDecimal.ZERO : v);
     }
 
     private static String hex(Color c) {
